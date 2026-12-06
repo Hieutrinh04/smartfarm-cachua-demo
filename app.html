@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5fbf1">
+<title>SmartFarm Cà Chua · App (Flutter demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Material 3, seed color xanh lá (#2e7d32) — giống ColorScheme.fromSeed trong Flutter */
+:root{
+  --primary:#2b6a2e;--on-primary:#fff;--primary-c:#acf4a4;--on-primary-c:#002204;
+  --secondary-c:#d4e8cf;--on-secondary-c:#101f10;
+  --tertiary-c:#bcebee;--on-tertiary-c:#002022;
+  --error:#ba1a1a;--error-c:#ffdad6;--on-error-c:#410002;
+  --warn-c:#ffe08a;--on-warn-c:#261a00;
+  --surface:#f7fbf1;--surface-low:#f1f5eb;--surface-c:#ebefe6;--surface-high:#e5e9e0;--surface-highest:#e0e4da;
+  --on-surface:#181d17;--on-surface-v:#42493f;--outline:#72796f;--outline-v:#c2c9bd;
+  --tom:#d33a23;
+  font-family:Roboto,system-ui,sans-serif;color:var(--on-surface);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#dfe5da;display:flex;align-items:center;justify-content:center;gap:48px;padding:24px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:disabled{cursor:not-allowed}
+.side{max-width:300px;color:#2d3a2c}
+.side h1{font-size:28px;margin:0 0 8px}
+.side p{line-height:1.55;color:#4b5a49}
+.side a{color:var(--primary);font-weight:500}
+.side ul{padding-left:18px;line-height:1.7;color:#4b5a49}
+/* khung điện thoại */
+.phone{width:392px;height:836px;border-radius:48px;background:#111;padding:11px;box-shadow:0 30px 60px -20px rgba(0,0,0,.45);flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;background:var(--surface);display:flex;flex-direction:column}
+.sbar{height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0;font-size:14px;font-weight:500}
+.sbar .cam{width:22px;height:22px;border-radius:50%;background:#111}
+.sbar .ic{display:flex;gap:6px;align-items:center}
+@media (max-width:760px){
+  body{padding:0;display:block;background:var(--surface)}
+  .side{display:none}
+  .phone{width:100%;height:100dvh;border-radius:0;padding:0;box-shadow:none}
+  .screen{border-radius:0}
+  .sbar{display:none}
+}
+/* app bar */
+.appbar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;min-height:64px;transition:background .2s}
+.appbar.scrolled{background:var(--surface-c)}
+.appbar h1{flex:1;font-size:22px;font-weight:400;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--on-surface-v);position:relative}
+.iconbtn:active{background:rgba(0,0,0,.08)}
+.body{flex:1;overflow-y:auto;padding:4px 16px 88px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.page{display:none}.page.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}}
+/* navigation bar */
+.navbar{flex:none;height:80px;background:var(--surface-c);display:flex;padding-bottom:4px}
+.navbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--on-surface-v)}
+.navbar .pill{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;position:relative;transition:background .2s}
+.navbar button.on{color:var(--on-surface)}
+.navbar button.on .pill{background:var(--secondary-c);color:var(--on-secondary-c)}
+.badge{position:absolute;top:0;right:12px;min-width:16px;height:16px;border-radius:8px;background:var(--error);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px}
+.badge:empty{display:none}
+/* thành phần */
+.card{background:var(--surface-low);border-radius:16px;padding:16px;margin-bottom:12px}
+.card.fill{background:var(--surface-highest)}
+.card.out{background:var(--surface);border:1px solid var(--outline-v)}
+.label{font-size:12px;font-weight:500;letter-spacing:.4px;color:var(--on-surface-v)}
+.title{font-size:16px;font-weight:500;margin:0}
+.sub{font-size:14px;color:var(--on-surface-v);line-height:1.45}
+.section{font-size:14px;font-weight:500;color:var(--primary);margin:20px 4px 8px}
+.seg{display:flex;border:1px solid var(--outline);border-radius:20px;overflow:hidden;height:40px}
+.seg button{flex:1;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;border-left:1px solid var(--outline)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--secondary-c);color:var(--on-secondary-c)}
+.seg button:disabled{opacity:.38}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.sens{background:var(--surface-low);border-radius:16px;padding:14px 14px 10px;display:flex;flex-direction:column;gap:2px}
+.sens .v{font-size:30px;font-weight:400;line-height:1.1;margin-top:4px}
+.sens .v small{font-size:14px;color:var(--on-surface-v);margin-left:3px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:500;background:var(--secondary-c);color:var(--on-secondary-c);width:max-content}
+.chip.warn{background:var(--warn-c);color:var(--on-warn-c)}
+.chip.bad{background:var(--error-c);color:var(--on-error-c)}
+.spark{width:100%;height:30px;margin-top:6px}
+.hero{background:var(--primary-c);color:var(--on-primary-c);border-radius:28px;padding:18px 18px 14px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:#2e9d3a;display:inline-block;margin-right:6px;box-shadow:0 0 0 3px rgba(46,157,58,.2)}
+.dot.off{background:var(--error);box-shadow:0 0 0 3px rgba(186,26,26,.2)}
+.hero .seg{border-color:rgba(0,34,4,.35);margin-top:14px;background:rgba(255,255,255,.35)}
+.hero .seg button{border-color:rgba(0,34,4,.35)}
+.hero .seg button[aria-pressed=true]{background:var(--primary);color:#fff}
+.devrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.dv{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid rgba(0,34,4,.25);font-size:13px;font-weight:500}
+.dv.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+.dv i{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.5}
+.dv.on i{opacity:1;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.ai{display:flex;gap:14px;align-items:flex-start}
+.ai .av{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--secondary-c);color:var(--primary)}
+.ai.sick{background:var(--error-c)}
+.ai.sick .av{background:#fff;color:var(--error)}
+.ai.stale .av{background:var(--surface-highest);color:var(--outline)}
+.msg{display:flex;gap:12px;align-items:flex-start}
+.msg svg{flex:none;color:var(--primary);margin-top:2px}
+/* list tile + switch */
+.tile{display:flex;align-items:center;gap:16px;padding:14px 16px;background:var(--surface-low);border-radius:16px;margin-bottom:8px;width:100%;text-align:left;transition:background .2s}
+.tile .lead{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--surface-highest);color:var(--on-surface-v);transition:.2s}
+.tile[aria-checked=true] .lead{background:var(--primary-c);color:var(--on-primary-c)}
+.tile .txt{flex:1;min-width:0}
+.tile.pend{background:var(--warn-c)}
+.tile:disabled .txt,.tile:disabled .lead{opacity:.6}
+.sw{width:52px;height:32px;border-radius:16px;border:2px solid var(--outline);background:var(--surface-highest);position:relative;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:var(--outline);top:6px;left:6px;transition:.2s}
+[aria-checked=true] .sw{background:var(--primary);border-color:var(--primary)}
+[aria-checked=true] .sw::after{width:24px;height:24px;top:2px;left:22px;background:#fff}
+.tile:disabled .sw{opacity:.38}
+.mbanner{display:flex;gap:12px;padding:14px 16px;border-radius:16px;margin-bottom:12px;font-size:14px;line-height:1.45;align-items:flex-start}
+.mbanner.warn{background:var(--warn-c);color:var(--on-warn-c)}
+.mbanner.err{background:var(--error-c);color:var(--on-error-c)}
+.mbanner.info{background:var(--tertiary-c);color:var(--on-tertiary-c)}
+.mbanner svg{flex:none}
+.btn{height:40px;padding:0 24px;border-radius:20px;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.filled{background:var(--primary);color:#fff}
+.btn.tonal{background:var(--secondary-c);color:var(--on-secondary-c)}
+.btn.err{background:var(--error);color:#fff}
+.btn.errt{background:var(--error-c);color:var(--on-error-c)}
+.btn.text{color:var(--primary);padding:0 12px}
+.btn.out{border:1px solid var(--outline);color:var(--primary)}
+.btn:disabled{opacity:.38}
+.btn.block{width:100%;height:48px;border-radius:24px}
+/* chip lọc */
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.fchip{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--outline);font-size:14px;font-weight:500;color:var(--on-surface-v);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.fchip[aria-pressed=true]{background:var(--secondary-c);border-color:var(--secondary-c);color:var(--on-secondary-c)}
+.ev{display:flex;gap:14px;padding:12px 4px;border-bottom:1px solid var(--outline-v);align-items:flex-start}
+.ev .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none}
+.ev .k-canh_bao{background:var(--warn-c);color:var(--on-warn-c)}
+.ev .k-thao_tac_sai{background:var(--tertiary-c);color:var(--on-tertiary-c)}
+.ev .k-benh_la{background:var(--error-c);color:var(--on-error-c)}
+.ev .t{flex:1;font-size:14px;line-height:1.45}
+.ev time{font-size:12px;color:var(--on-surface-v);white-space:nowrap}
+.ev.new .t b::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--error);margin-left:6px;vertical-align:middle}
+/* biểu đồ */
+.chart{width:100%;height:150px;display:block;margin-top:8px}
+.chart text{font-size:10px;fill:var(--on-surface-v);font-family:Roboto,sans-serif}
+/* slider */
+.sl{padding:12px 0;border-bottom:1px solid var(--outline-v)}
+.sl:last-of-type{border:0}
+.sl .hd{display:flex;justify-content:space-between;align-items:baseline}
+.sl .val{font-size:16px;font-weight:500;color:var(--primary)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:24px;background:none;margin:6px 0 2px}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--primary) var(--p),var(--secondary-c) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--primary);margin-top:-8px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--secondary-c)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--primary)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--primary)}
+.kv{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--outline-v);font-size:14px}
+.kv:last-child{border:0}
+.kv span:first-child{color:var(--on-surface-v)}
+.err-t{color:var(--error);font-size:13px;min-height:18px;margin:6px 0}
+/* bottom sheet + snackbar */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .25s;z-index:10}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface-low);border-radius:28px 28px 0 0;padding:12px 24px 28px;transform:translateY(100%);transition:transform .3s cubic-bezier(.2,0,0,1);z-index:11}
+.sheet.on{transform:none}
+.sheet .handle{width:32px;height:4px;border-radius:2px;background:var(--outline);margin:4px auto 20px;opacity:.5}
+.sheet h2{font-size:22px;font-weight:400;margin:0 0 8px}
+.sheet .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:24px}
+.snack{position:absolute;left:12px;right:12px;bottom:92px;background:#2d322c;color:#eef2e8;border-radius:4px;padding:14px 16px;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,.3);transform:translateY(20px);opacity:0;transition:.25s;z-index:12;pointer-events:none}
+.snack.on{transform:none;opacity:1}
+/* splash */
+.splash{position:absolute;inset:0;background:var(--primary);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;transition:opacity .4s}
+.splash.hide{opacity:0;pointer-events:none}
+.splash b{font-size:22px;font-weight:500}
+.fab{position:absolute;right:16px;bottom:96px;height:56px;padding:0 20px;border-radius:16px;background:var(--primary-c);color:var(--on-primary-c);display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;box-shadow:0 3px 6px rgba(0,0,0,.18);z-index:5}
+.fab[hidden]{display:none}
+</style>
+</head>
+<body>
+
+<aside class="side">
+  <h1>SmartFarm Cà Chua</h1>
+  <p>Bản demo <b>ứng dụng điện thoại</b>, thiết kế theo Material 3 để dựng lại bằng Flutter. Dữ liệu là giả lập, tự thay đổi mỗi 5 giây.</p>
+  <ul>
+    <li>Thử chuyển Thủ công ↔ Tự động ở trang Tổng quan</li>
+    <li>Bật Làm ấm khi đang nóng để xem cảnh báo xác nhận</li>
+    <li>Vào Cài đặt → "Gửi ảnh lá" để đổi kết quả AI</li>
+  </ul>
+  <p><a href="./">← Xem bản web</a></p>
+</aside>
+
+<div class="phone">
+<div class="screen" id="screen">
+  <div class="sbar"><span id="clk">9:41</span><span class="cam"></span><span class="ic">
+    <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 12 0 3a11.5 11.5 0 0 1 16 0z" opacity=".95"/></svg>
+    <svg width="22" height="12" viewBox="0 0 22 12"><rect x=".5" y=".5" width="18" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="2" y="2" width="13" height="8" rx="1.5" fill="currentColor"/><rect x="19.5" y="4" width="1.5" height="4" rx=".7" fill="currentColor"/></svg>
+  </span></div>
+
+  <header class="appbar" id="appbar">
+    <h1 id="ptitle">Nhà kính cà chua</h1>
+    <button class="iconbtn" id="bell" aria-label="Cảnh báo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="badge1"></span></button>
+  </header>
+
+  <main class="body" id="body">
+    <!-- TỔNG QUAN -->
+    <section class="page" id="p-home">
+      <div id="offb"></div>
+      <div class="hero">
+        <div class="row"><span class="label" style="color:inherit"><span class="dot" id="dot"></span><span id="seen"></span></span><span class="label" style="color:inherit" id="modeLbl"></span></div>
+        <div class="seg" role="group" aria-label="Chế độ">
+          <button id="m0">Thủ công</button><button id="m1">Tự động</button>
+        </div>
+        <div class="devrow" id="devs"></div>
+      </div>
+      <div class="grid" id="sens"></div>
+      <div class="card ai" id="ai"></div>
+      <div class="card msg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><div><div class="label">Thông báo từ thiết bị · <span id="msgt"></span></div><div class="sub" style="color:var(--on-surface)" id="msg"></div></div></div>
+    </section>
+
+    <!-- ĐIỀU KHIỂN -->
+    <section class="page" id="p-ctl">
+      <div id="offb2"></div>
+      <div id="ctlnote"></div>
+      <div id="pend"></div>
+      <div id="ctl"></div>
+      <div class="section">Thiết bị đang chạy</div>
+      <div class="card"><div class="devrow" id="devs2" style="margin:0"></div></div>
+      <button class="btn errt block" id="alloff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>Tắt tất cả</button>
+    </section>
+
+    <!-- BIỂU ĐỒ -->
+    <section class="page" id="p-chart">
+      <div class="seg" id="rng" style="margin-bottom:12px"><button data-r="live">1 giờ</button><button data-r="day">24 giờ</button><button data-r="week">7 ngày</button></div>
+      <div id="charts"></div>
+    </section>
+
+    <!-- CẢNH BÁO -->
+    <section class="page" id="p-ev">
+      <div class="chips" id="flt"></div>
+      <div id="evs"></div>
+    </section>
+
+    <!-- CÀI ĐẶT -->
+    <section class="page" id="p-set">
+      <div class="section" style="margin-top:4px">Ngưỡng điều khiển</div>
+      <form class="card" id="thf"><div id="ths"></div><div class="err-t" id="therr"></div>
+        <div style="display:flex;gap:8px"><button type="button" class="btn out" id="thdef" style="flex:1">Mặc định</button><button class="btn filled" style="flex:1">Lưu</button></div></form>
+      <div class="section">Thiết bị ESP32</div>
+      <div class="card" style="padding:4px 16px">
+        <div class="kv"><span>Tên mạng</span><span>smartfarm-cachua.local</span></div>
+        <div class="kv"><span>Địa chỉ IP</span><span>192.168.1.50</span></div>
+        <div class="kv"><span>WiFi</span><span>−58 dBm · Tốt</span></div>
+        <div class="kv"><span>Hoạt động</span><span id="up"></span></div>
+        <div class="kv"><span>Firmware</span><span>v2.1</span></div>
+      </div>
+      <div class="section">Thông báo</div>
+      <button class="tile" role="switch" aria-checked="true" id="ntf"><span class="txt"><div class="title">Thông báo đẩy</div><div class="sub">Cảnh báo vượt ngưỡng và bệnh lá</div></span><span class="sw"></span></button>
+      <div class="section">Dành cho buổi demo</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn tonal" id="tgai">Gửi ảnh lá</button><button class="btn tonal" id="tgoff">Ngắt kết nối</button></div>
+    </section>
+  </main>
+
+  <button class="fab" id="fab" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chụp lá</button>
+
+  <nav class="navbar" id="nav">
+    <button data-p="home" class="on"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg></span>Tổng quan</button>
+    <button data-p="ctl"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span>Điều khiển</button>
+    <button data-p="chart"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></span>Biểu đồ</button>
+    <button data-p="ev"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg><span class="badge" id="badge"></span></span>Cảnh báo</button>
+    <button data-p="set"><span class="pill"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Cài đặt</button>
+  </nav>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sht">
+    <div class="handle"></div>
+    <h2 id="sht">Tắt tất cả hệ thống?</h2>
+    <p class="sub">Đèn sưởi, quạt, bơm và phun sương sẽ dừng. Nếu đang ở chế độ Tự động, ứng dụng chuyển sang Thủ công.</p>
+    <div class="acts"><button class="btn text" id="shno">Huỷ</button><button class="btn err" id="shok">Tắt tất cả</button></div>
+  </div>
+  <div class="snack" id="snack" role="status"></div>
+  <div class="splash" id="splash">
+    <svg width="72" height="72" viewBox="0 0 64 64"><circle cx="32" cy="38" r="20" fill="#e8452c"/><path d="M32 18c-3-6-10-7-14-5 5 1 8 4 9 7-5-1-10 1-12 5 5-2 10-1 13 1 1 3 2 4 4 4s3-1 4-4c3-2 8-3 13-1-2-4-7-6-12-5 1-3 4-6 9-7-4-2-11-1-14 5z" fill="#acf4a4"/></svg>
+    <b>SmartFarm Cà Chua</b>
+  </div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const now=()=>Date.now();
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const DEF={tHigh:30,tLow:15,sLow:60,sHigh:85,hHigh:85,cHigh:1000};
+const S={online:true,mode:1,temp:30.8,hum:73,soil:66,co2:640,sys:{heat:false,cool:false,water:false,dry:false},th:{...DEF},ai:{cls:2,conf:.87,at:now()-8*60e3},msg:'Nhiệt độ 30.8°C vượt ngưỡng nóng, đang bật làm mát.',msgAt:now()-20e3,seen:now(),boot:now()-((3*24+5)*3600e3),pend:null,cond:{}};
+const SENS=[{k:'temp',n:'Nhiệt độ',u:'°C',d:1,c:'#d33a23'},{k:'hum',n:'Độ ẩm KK',u:'%',d:0,c:'#2f8fd0'},{k:'soil',n:'Độ ẩm đất',u:'%',d:0,c:'#8a5a2b'},{k:'co2',n:'CO₂',u:'ppm',d:0,c:'#5b6b5f'}];
+const IC={heat:'<path d="M12 3v2M5 6l1.5 1.5M19 6l-1.5 1.5M9 18h6M10 21h4"/><path d="M8 14a4 4 0 1 1 8 0c0 1.5-1 2.5-1 4H9c0-1.5-1-2.5-1-4z"/>',cool:'<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7 2 0 2 3 0 4l-4 3M14 12c4 0 7 1 7 4 0 2-3 2-4 0l-3-4M12 14c0 4-1 7-4 7-2 0-2-3 0-4l4-3M10 12c-4 0-7-1-7-4 0-2 3-2 4 0l3 4"/>',water:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',dry:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',canh_bao:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',thao_tac_sai:'<path d="M18 11V7a2 2 0 0 0-4 0M14 10V5a2 2 0 0 0-4 0v5M10 10.5V7a2 2 0 0 0-4 0v8a7 7 0 0 0 14 0v-3a2 2 0 0 0-4 0"/>',benh_la:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>',wifi:'<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>'};
+const ico=(k,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const SYS=[{k:'heat',n:'Làm ấm',dv:'Đèn sưởi'},{k:'cool',n:'Làm mát',dv:'Quạt + phun sương'},{k:'water',n:'Tưới',dv:'Bơm nước'},{k:'dry',n:'Làm khô đất',dv:'Quạt thông gió'}];
+const DEV=[{k:'lamp',n:'Đèn'},{k:'fan',n:'Quạt'},{k:'pump',n:'Bơm'},{k:'mist',n:'Phun sương'}];
+const AI=[{n:'Lá khỏe',a:'Cây khỏe mạnh, chưa cần xử lý.'},{n:'Sâu hại',a:'Kiểm tra mặt dưới lá, bắt sâu; phun chế phẩm Bt hoặc thuốc trừ sâu theo nhãn.'},{n:'Nhiễm nấm',a:'Ngắt bỏ lá bệnh, giảm độ ẩm, tăng thông gió; phun thuốc gốc đồng hoặc Mancozeb theo nhãn.'},{n:'Héo lá',a:'Kiểm tra độ ẩm đất và rễ. Đất đủ ẩm mà vẫn héo có thể do héo xanh: nhổ bỏ cây bệnh, xử lý đất bằng vôi hoặc Trichoderma.'}];
+const TH=[{k:'tHigh',n:'Nhiệt độ cao',u:'°C',mn:22,mx:40,st:.5},{k:'tLow',n:'Nhiệt độ thấp',u:'°C',mn:5,mx:25,st:.5},{k:'sLow',n:'Đất khô',u:'%',mn:30,mx:80,st:1},{k:'sHigh',n:'Đất ướt',u:'%',mn:60,mx:100,st:1},{k:'hHigh',n:'Độ ẩm KK cao',u:'%',mn:60,mx:98,st:1},{k:'cHigh',n:'CO₂ cao',u:'ppm',mn:400,mx:3000,st:50}];
+const TYPE={canh_bao:'Vượt ngưỡng',thao_tac_sai:'Thao tác sai',benh_la:'Bệnh lá'};
+const EV=[{t:now()-8*60e3,k:'benh_la',x:'AI phát hiện Nhiễm nấm 87% ở luống 3.',r:false},{t:now()-42*60e3,k:'canh_bao',x:'Nhiệt độ 31.2°C vượt ngưỡng nóng 30°C.',r:false},{t:now()-80*60e3,k:'thao_tac_sai',x:'Bật tưới khi đất đã ướt 88% (đã xác nhận).',r:true},{t:now()-3*3600e3,k:'canh_bao',x:'Độ ẩm đất 54% dưới ngưỡng khô 60%.',r:true},{t:now()-5*3600e3,k:'canh_bao',x:'CO₂ 1120 ppm vượt ngưỡng 1000 ppm.',r:true},{t:now()-26*3600e3,k:'benh_la',x:'AI phát hiện Sâu hại 74% ở luống 1.',r:true}];
+const series=(n,base,amp,noise,per)=>Array.from({length:n},(_,i)=>+(base+amp*Math.sin(i/per*2*Math.PI)+(rnd()-.5)*noise).toFixed(1));
+const H={live:{},day:{},week:{}};
+const BASE={temp:[28,4,.8],hum:[74,8,4],soil:[67,6,3],co2:[650,90,60]};
+for(const s of SENS){const[b,a,z]=BASE[s.k];H.live[s.k]=series(60,b,a*.15,z*.5,60).map((v,i,ar)=>i==ar.length-1?S[s.k]:v);H.day[s.k]=series(96,b,a,z,96);H.week[s.k]=series(84,b,a,z,12)}
+let page='home',range='live',filter='all',snT;
+const TITLE={home:'Nhà kính cà chua',ctl:'Điều khiển',chart:'Biểu đồ',ev:'Cảnh báo',set:'Cài đặt'};
+const fmt=(v,d)=>v.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const ago=t=>{const s=Math.round((now()-t)/1e3);return s<60?`${s} giây trước`:s<3600?`${Math.round(s/60)} phút trước`:s<86400?`${Math.round(s/3600)} giờ trước`:`${Math.round(s/86400)} ngày trước`};
+const clock=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+const snack=m=>{const e=$('snack');e.textContent=m;e.classList.add('on');clearTimeout(snT);snT=setTimeout(()=>e.classList.remove('on'),2600)};
+const dev=()=>({lamp:S.sys.heat,fan:S.sys.cool||S.sys.dry,pump:S.sys.water,mist:S.sys.cool&&S.hum<S.th.hHigh});
+function conds(){const t=S.th,c=S.cond;return{hot:S.temp>t.tHigh||(c.hot&&S.temp>t.tHigh-.8),cold:S.temp<t.tLow||(c.cold&&S.temp<t.tLow+.8),dry:S.soil<t.sLow||(c.dry&&S.soil<t.sLow+4),wet:S.soil>t.sHigh||(c.wet&&S.soil>t.sHigh-4),humid:S.hum>t.hHigh,co2:S.co2>t.cHigh}}
+function status(k){const t=S.th;if(k=='temp')return S.temp>t.tHigh?['Nóng','bad']:S.temp<t.tLow?['Lạnh','warn']:['Bình thường',''];if(k=='hum')return S.hum>t.hHigh?['Ẩm cao','warn']:['Bình thường',''];if(k=='soil')return S.soil<t.sLow?['Khô','warn']:S.soil>t.sHigh?['Ướt','warn']:['Bình thường',''];return S.co2>t.cHigh?['Cao','bad']:['Bình thường','']}
+function say(m){S.msg=m;S.msgAt=now()}
+function addEv(k,x){EV.unshift({t:now(),k,x,r:false})}
+function auto(){if(S.mode!=1)return;const c=conds(),want={heat:c.cold,cool:c.hot,water:c.dry,dry:c.wet&&!c.dry};for(const s of SYS)if(S.sys[s.k]!=want[s.k]){S.sys[s.k]=want[s.k];say(`Tự động ${want[s.k]?'bật':'tắt'} hệ thống ${s.n.toLowerCase()}.`)}}
+function alerts(){const c=conds(),t=S.th,txt={hot:`Nhiệt độ ${fmt(S.temp,1)}°C vượt ngưỡng nóng ${t.tHigh}°C.`,cold:`Nhiệt độ ${fmt(S.temp,1)}°C dưới ngưỡng lạnh ${t.tLow}°C.`,dry:`Độ ẩm đất ${Math.round(S.soil)}% dưới ngưỡng khô ${t.sLow}%.`,wet:`Độ ẩm đất ${Math.round(S.soil)}% vượt ngưỡng ướt ${t.sHigh}%.`,co2:`CO₂ ${Math.round(S.co2)} ppm vượt ngưỡng ${t.cHigh} ppm.`};for(const k in txt)if(c[k]&&!S.cond[k]){addEv('canh_bao',txt[k]);if(S.started)snack('⚠ '+txt[k])}S.cond=c}
+function physics(){const d=dev(),n=()=>(rnd()-.5);S.temp+=(31.6-S.temp)*.03+(d.fan&&S.sys.cool?-.24:0)+(d.lamp?.28:0)+n()*.08;S.hum+=(70-S.hum)*.04+(d.mist?.9:0)-(d.fan?.25:0)+n()*.6;S.soil+=-.18+(d.pump?1.3:0)-(S.sys.dry?.45:0)+n()*.2;S.co2+=(650-S.co2)*.05-(d.fan?8:0)+n()*24;S.hum=Math.min(99,Math.max(30,S.hum));S.soil=Math.min(100,Math.max(10,S.soil))}
+function tick(){if(!S.online)return;physics();alerts();auto();S.seen=now();for(const s of SENS){const a=H.live[s.k];a.push(+S[s.k].toFixed(1));a.shift()}render()}
+function wrong(k,on){const c=conds();if(on)return({heat:c.hot&&'đang nóng hơn ngưỡng',cool:c.cold&&'đang lạnh hơn ngưỡng',water:c.wet&&'đất đã ướt',dry:c.dry&&'đất đang khô'})[k];return({heat:c.cold&&'đang lạnh',cool:c.hot&&'đang nóng',water:c.dry&&'đất đang khô',dry:c.wet&&'đất đang ướt'})[k]}
+function press(k){if(!S.online||S.mode!=0)return;const on=!S.sys[k],s=SYS.find(x=>x.k==k),why=wrong(k,on);if(why&&!(S.pend&&S.pend.k==k&&now()<S.pend.until)){S.pend={k,on,why,until:now()+10e3};if(navigator.vibrate)navigator.vibrate(60);render();return}if(why)addEv('thao_tac_sai',`${on?'Bật':'Tắt'} ${s.n.toLowerCase()} khi ${why} (đã xác nhận).`);S.pend=null;S.sys[k]=on;say(`Đã ${on?'bật':'tắt'} hệ thống ${s.n.toLowerCase()} từ ứng dụng.`);snack(`Đã ${on?'bật':'tắt'} ${s.n.toLowerCase()}`);render()}
+function setMode(m){if(!S.online||S.mode==m)return;S.mode=m;S.pend=null;say(`Chuyển sang chế độ ${m?'Tự động':'Thủ công'}.`);snack(`Chế độ ${m?'Tự động':'Thủ công'}`);auto();render()}
+function spark(a,c){const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1;return`<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="${a.map((v,i)=>(i?'L':'M')+(i/(a.length-1)*100).toFixed(1)+' '+(27-(v-mn)/r*24).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+const devChips=()=>{const d=dev(),off=!S.online;return DEV.map(x=>`<span class="dv${d[x.k]&&!off?' on':''}"><i></i>${x.n}</span>`).join('')};
+const TL={temp:['tHigh','tLow'],hum:['hHigh'],soil:['sLow','sHigh'],co2:['cHigh']};
+function chart(s){const W=340,Hh=150,a=H[range][s.k],th=TL[s.k].map(k=>S.th[k]);let mn=Math.min(...a,...th),mx=Math.max(...a,...th);const pad=(mx-mn)*.12||1;mn-=pad;mx+=pad;const L=36,R=6,T=6,B=20,x=i=>L+i/(a.length-1)*(W-L-R),y=v=>T+(mx-v)/(mx-mn)*(Hh-T-B);const stp=[1,2,5,10,20,50,100,200,500].find(q=>(mx-mn)/q<=4)||1000;let g='';for(let v=Math.ceil(mn/stp)*stp;v<=mx;v+=stp)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--outline-v)"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${v}</text>`;const lb=range=='live'?['1 giờ trước','bây giờ']:range=='day'?['24 giờ trước','bây giờ']:['7 ngày trước','hôm nay'];g+=`<text x="${L}" y="${Hh-4}">${lb[0]}</text><text x="${W-R}" y="${Hh-4}" text-anchor="end">${lb[1]}</text>`;g+=th.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--tom)" stroke-dasharray="4 4" stroke-width="1.2"/>`).join('');const pts=a.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1));g+=`<path d="M${pts.join('L')}L${x(a.length-1)},${Hh-B}L${L},${Hh-B}Z" fill="${s.c}" opacity=".12"/><path d="M${pts.join('L')}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(a.length-1)}" cy="${y(a[a.length-1])}" r="4" fill="${s.c}"/>`;return`<svg class="chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Biểu đồ ${s.n}">${g}</svg>`}
+function render(){
+  const off=!S.online;
+  $('dot').className='dot'+(off?' off':'');$('seen').textContent=off?`Mất kết nối · ${ago(S.seen)}`:`Trực tuyến · ${ago(S.seen)}`;
+  $('modeLbl').textContent=S.mode==1?'Đang tự điều khiển':'Điều khiển tay';
+  for(const m of[0,1]){const b=$('m'+m);b.setAttribute('aria-pressed',S.mode==m);b.disabled=off;b.innerHTML=(S.mode==m?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>':'')+(m?'Tự động':'Thủ công')}
+  const ob=off?`<div class="mbanner err">${ico('wifi',22)}<span>ESP32 đang mất kết nối. Điều khiển tạm khoá cho đến khi thiết bị trực tuyến lại.</span></div>`:'';$('offb').innerHTML=ob;$('offb2').innerHTML=ob;
+  $('devs').innerHTML=devChips();$('devs2').innerHTML=devChips();
+  $('sens').innerHTML=SENS.map(s=>{const[l,c]=status(s.k);return`<div class="sens"><span class="label">${s.n}</span><div class="v">${fmt(S[s.k],s.d)}<small>${s.u}</small></div><span class="chip ${c}">${l}</span>${spark(H.live[s.k],s.c)}</div>`}).join('');
+  const a=S.ai,stale=now()-a.at>30*60e3,cl=stale?-1:a.cls,ai=$('ai');ai.className='card ai'+(cl>0?' sick':cl<0?' stale':'');
+  ai.innerHTML=`<div class="av">${ico('benh_la',26)}</div><div style="flex:1"><div class="label">AI kiểm tra lá · ${ago(a.at)}</div><p class="title" style="font-size:18px;margin:2px 0 4px">${cl<0?'Chưa có ảnh mới':AI[cl].n+' · '+Math.round(a.conf*100)+'%'}</p><div class="sub" style="color:inherit">${cl<0?'Camera chưa gửi ảnh trong 30 phút qua.':AI[cl].a}</div></div>`;
+  $('msg').textContent=S.msg;$('msgt').textContent=ago(S.msgAt);
+  const p=S.pend&&now()<S.pend.until?S.pend:null;if(!p)S.pend=null;
+  $('pend').innerHTML=p?`<div class="mbanner warn">${ico('thao_tac_sai',22)}<span>Không khuyến nghị ${p.on?'bật':'tắt'} <b>${SYS.find(x=>x.k==p.k).n.toLowerCase()}</b> vì ${p.why}. Chạm lại trong <b>${Math.ceil((p.until-now())/1e3)} giây</b> để xác nhận.</span></div>`:'';
+  $('ctlnote').innerHTML=off?'':S.mode==1?`<div class="mbanner info">${ico('info',22)}<span>Chế độ <b>Tự động</b> đang điều khiển theo ngưỡng. Chuyển sang Thủ công ở Tổng quan để tự bật tắt.</span></div>`:'';
+  $('ctl').innerHTML=SYS.map(s=>`<button class="tile${p&&p.k==s.k?' pend':''}" role="switch" data-k="${s.k}" aria-checked="${S.sys[s.k]}" ${off||S.mode!=0?'disabled':''}><span class="lead">${ico(s.k,24)}</span><span class="txt"><div class="title">${s.n}</div><div class="sub">${s.dv}${S.sys[s.k]?' · đang chạy':''}</div></span><span class="sw"></span></button>`).join('');
+  $('alloff').disabled=off;
+  const un=EV.filter(e=>!e.r).length;$('badge').textContent=un||'';$('badge1').textContent=un||'';
+  $('flt').innerHTML=[['all','Tất cả'],...Object.entries(TYPE)].map(([k,n])=>`<button class="fchip" data-f="${k}" aria-pressed="${filter==k}">${filter==k?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg>':''}${n}</button>`).join('');
+  const list=EV.filter(e=>filter=='all'||e.k==filter);
+  $('evs').innerHTML=list.length?list.map(e=>`<div class="ev${e.r?'':' new'}"><span class="av k-${e.k}">${ico(e.k,20)}</span><div class="t"><b>${TYPE[e.k]}</b><div>${e.x}</div></div><time>${clock(e.t)}</time></div>`).join(''):'<p class="sub" style="text-align:center;padding:40px 0">Không có cảnh báo nào.</p>';
+  for(const b of document.querySelectorAll('#rng button'))b.setAttribute('aria-pressed',b.dataset.r==range);
+  if(page=='chart')$('charts').innerHTML=SENS.map(s=>{const a=H[range][s.k];return`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="title">${s.n}</span><span class="label">${fmt(Math.min(...a),s.d)} – ${fmt(Math.max(...a),s.d)} ${s.u}</span></div>${chart(s)}</div>`}).join('');
+  const up=now()-S.boot;$('up').textContent=`${Math.floor(up/864e5)} ngày ${Math.floor(up%864e5/36e5)} giờ`;$('tgoff').textContent=off?'Kết nối lại':'Ngắt kết nối';
+  $('fab').hidden=page!='home';
+}
+// cài đặt ngưỡng
+$('ths').innerHTML=TH.map(t=>`<div class="sl"><div class="hd"><label for="r-${t.k}" class="title" style="font-weight:400">${t.n}</label><span class="val" id="v-${t.k}"></span></div><input id="r-${t.k}" type="range" min="${t.mn}" max="${t.mx}" step="${t.st}"><div class="label" style="font-weight:400">Mặc định ${DEF[t.k]} ${t.u} · ${t.mn}–${t.mx}</div></div>`).join('');
+const paint=t=>{const r=$('r-'+t.k);r.style.setProperty('--p',((r.value-t.mn)/(t.mx-t.mn)*100)+'%');$('v-'+t.k).textContent=`${r.value} ${t.u}`};
+const fill=v=>{for(const t of TH){$('r-'+t.k).value=v[t.k];paint(t)}};fill(S.th);
+for(const t of TH)$('r-'+t.k).addEventListener('input',()=>paint(t));
+$('thf').addEventListener('submit',e=>{e.preventDefault();const v={};for(const t of TH)v[t.k]=+$('r-'+t.k).value;if(v.tLow>=v.tHigh){$('therr').textContent='Nhiệt độ thấp phải nhỏ hơn nhiệt độ cao.';return}if(v.sLow>=v.sHigh){$('therr').textContent='Ngưỡng đất khô phải nhỏ hơn ngưỡng đất ướt.';return}$('therr').textContent='';S.th=v;S.cond={};say('Đã cập nhật ngưỡng từ ứng dụng.');auto();snack('Đã lưu ngưỡng');render()});
+$('thdef').addEventListener('click',()=>{fill(DEF);$('therr').textContent='';snack('Đã điền mặc định, nhấn Lưu để áp dụng')});
+// sự kiện
+$('ctl').addEventListener('click',e=>{const b=e.target.closest('.tile');if(b)press(b.dataset.k)});
+for(const m of[0,1])$('m'+m).addEventListener('click',()=>setMode(m));
+const sheet=o=>{$('sheet').classList.toggle('on',o);$('scrim').classList.toggle('on',o)};
+$('alloff').addEventListener('click',()=>sheet(true));$('shno').addEventListener('click',()=>sheet(false));$('scrim').addEventListener('click',()=>sheet(false));
+$('shok').addEventListener('click',()=>{sheet(false);S.mode=0;S.pend=null;for(const s of SYS)S.sys[s.k]=false;say('Đã tắt tất cả hệ thống, chuyển sang Thủ công.');snack('Đã tắt tất cả');render()});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;render()}});
+$('rng').addEventListener('click',e=>{const b=e.target.closest('button');if(b){range=b.dataset.r;render()}});
+$('ntf').addEventListener('click',e=>{const b=e.currentTarget,v=b.getAttribute('aria-checked')!='true';b.setAttribute('aria-checked',v);snack(v?'Đã bật thông báo':'Đã tắt thông báo')});
+$('tgoff').addEventListener('click',()=>{S.online=!S.online;if(S.online){S.seen=now();snack('ESP32 đã kết nối lại')}else snack('Giả lập: ESP32 mất kết nối');render()});
+const newAI=()=>{const c=(S.ai.cls+1)%4;S.ai={cls:c,conf:.72+rnd()*.25,at:now()};if(c>0)addEv('benh_la',`AI phát hiện ${AI[c].n} ${Math.round(S.ai.conf*100)}%.`);say(c?`AI phát hiện ${AI[c].n}.`:'AI: lá cà chua khỏe mạnh.');snack(`Kết quả AI: ${AI[c].n}`);render()};
+$('tgai').addEventListener('click',newAI);$('fab').addEventListener('click',()=>{snack('Đang gửi ảnh cho AI…');setTimeout(newAI,1200)});
+function go(p){page=p;if(p=='ev')setTimeout(()=>{for(const e of EV)e.r=true;render()},1500);for(const s of document.querySelectorAll('.page'))s.classList.toggle('on',s.id=='p-'+p);for(const b of document.querySelectorAll('#nav button'))b.classList.toggle('on',b.dataset.p==p);$('ptitle').textContent=TITLE[p];$('body').scrollTop=0;$('appbar').classList.remove('scrolled');render()}
+$('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.p)});
+$('bell').addEventListener('click',()=>go('ev'));
+$('body').addEventListener('scroll',e=>$('appbar').classList.toggle('scrolled',e.target.scrollTop>4));
+document.addEventListener('keydown',e=>{if(e.key=='Escape')sheet(false)});
+const tclk=()=>{$('clk').textContent=new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})};tclk();setInterval(tclk,3e4);
+alerts();auto();go('home');S.started=true;
+setTimeout(()=>$('splash').classList.add('hide'),1100);
+setInterval(tick,5000);setInterval(()=>{if(S.pend||page=='home')render()},1000);
+}
+</script>
+</body>
+</html>
