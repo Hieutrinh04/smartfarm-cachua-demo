@@ -57,7 +57,7 @@ main{padding:22px clamp(16px,3vw,36px) 40px}
 .chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:14px;color:var(--mut);background:var(--card)}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--line)}
 .chip.on{color:var(--ink);border-color:var(--leaf)}.chip.on i{background:var(--leaf)}
-.sens{grid-template-columns:repeat(2,minmax(0,1fr));align-content:start}
+.sens{grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
 .s h3{margin:0;font-size:14px;font-weight:500;color:var(--mut)}
 .s .v{font-size:clamp(30px,3.4vw,40px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:6px 0 2px;white-space:nowrap}
 .s .v small{font-size:16px;font-weight:500;color:var(--mut);margin-left:3px}
@@ -150,7 +150,25 @@ main{padding:16px 16px 96px}
 .fig{min-height:250px}
 .ctl,.charts{grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:420px){.sens{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.s{padding:12px}.s .v{font-size:28px}}
+@media(max-width:420px){.sens{gap:10px}.s{padding:12px}.s .v{font-size:28px}}
+
+/* thanh ngưỡng (gauge) */
+.gg{padding:14px 16px 10px}
+.gg-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gg-n{font-weight:700;font-size:15px;letter-spacing:.02em;text-transform:uppercase}
+.gg-bar{position:relative;margin:50px 8px 0;height:14px}
+.gg-track{position:absolute;inset:0;border-radius:7px}
+.gg-mk{position:absolute;top:50%;width:0;transition:left .8s cubic-bezier(.2,0,0,1)}
+.gg-mk svg{position:absolute;left:-17px;bottom:9px;width:34px;height:42px}
+.gg-mk i{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:background .4s}
+.gg-ax,.gg-cur{position:relative;height:20px;margin:0 8px;font-size:13px}
+.gg-ax{margin-top:8px}
+.gg-ax span,.gg-cur span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;transition:left .8s cubic-bezier(.2,0,0,1)}
+.gg-ax span:first-child{transform:none}.gg-ax span:last-child{transform:translateX(-100%)}
+.gg-ax .gth{font-weight:700;color:#2e7d32}
+.gg-ax .gth::before{content:"";position:absolute;left:50%;top:-8px;width:2px;height:6px;background:#2e7d32}
+.gg-cur{height:22px;margin-top:2px}
+.gg-cur span{font-weight:600}
 </style>
 </head>
 <body>
@@ -249,20 +267,20 @@ main{padding:16px 16px 96px}
 const $=id=>document.getElementById(id);
 const now=()=>Date.now();
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const DEF={tHigh:30,tLow:15,sLow:60,sHigh:85,hHigh:85,cHigh:1000};
-const S={online:true,mode:1,temp:30.8,hum:73,soil:66,co2:640,sys:{heat:false,cool:false,water:false,dry:false},th:{...DEF},ai:{cls:2,conf:.87,at:now()-8*60e3},msg:'Nhiệt độ 30.8°C vượt ngưỡng nóng, đang bật làm mát.',msgAt:now()-20e3,seen:now(),boot:now()-((3*24+5)*3600e3),pend:null,cond:{}};
-const SENS=[{k:'temp',n:'Nhiệt độ',u:'°C',d:1,c:'#d33a23'},{k:'hum',n:'Độ ẩm không khí',u:'%',d:0,c:'#2f8fd0'},{k:'soil',n:'Độ ẩm đất',u:'%',d:0,c:'#8a5a2b'},{k:'co2',n:'CO₂',u:'ppm',d:0,c:'#5b6b5f'}];
+const DEF={tHigh:30,tLow:15,sLow:60,sHigh:85,hLow:60,hHigh:85};
+const S={online:true,mode:1,temp:30.8,hum:73,soil:66,sys:{heat:false,cool:false,water:false,dry:false},th:{...DEF},ai:{cls:2,conf:.87,at:now()-8*60e3},msg:'Nhiệt độ 30.8°C vượt ngưỡng nóng, đang bật làm mát.',msgAt:now()-20e3,seen:now(),boot:now()-((3*24+5)*3600e3),pend:null,cond:{}};
+const SENS=[{k:'temp',n:'Nhiệt độ',u:'°C',d:1,c:'#d33a23'},{k:'hum',n:'Độ ẩm không khí',u:'%',d:0,c:'#2f8fd0'},{k:'soil',n:'Độ ẩm đất',u:'%',d:0,c:'#8a5a2b'}];
 const IC={heat:'<path d="M12 3v2M5 6l1.5 1.5M19 6l-1.5 1.5M9 18h6M10 21h4"/><path d="M8 14a4 4 0 1 1 8 0c0 1.5-1 2.5-1 4H9c0-1.5-1-2.5-1-4z"/>',cool:'<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7 2 0 2 3 0 4l-4 3M14 12c4 0 7 1 7 4 0 2-3 2-4 0l-3-4M12 14c0 4-1 7-4 7-2 0-2-3 0-4l4-3M10 12c-4 0-7-1-7-4 0-2 3-2 4 0l3 4"/>',water:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>',dry:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',canh_bao:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',thao_tac_sai:'<path d="M18 11V7a2 2 0 0 0-4 0M14 10V5a2 2 0 0 0-4 0v5M10 10.5V7a2 2 0 0 0-4 0v8a7 7 0 0 0 14 0v-3a2 2 0 0 0-4 0"/>',benh_la:'<path d="M5 19c0-9 6-14 15-14 0 9-5 15-14 15"/><path d="M5 19l8-8"/>'};
 const ico=(k,s=26)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 const SYS=[{k:'heat',n:'Làm ấm',dv:'Đèn sưởi'},{k:'cool',n:'Làm mát',dv:'Quạt và phun sương'},{k:'water',n:'Tưới',dv:'Bơm nước'},{k:'dry',n:'Làm khô đất',dv:'Quạt thông gió'}];
 const DEV=[{k:'lamp',n:'Đèn sưởi'},{k:'fan',n:'Quạt'},{k:'pump',n:'Bơm'},{k:'mist',n:'Phun sương'}];
 const AI=[{n:'Lá khỏe',a:'Cây khỏe mạnh, chưa cần xử lý.'},{n:'Sâu hại',a:'Kiểm tra mặt dưới lá, bắt sâu; phun chế phẩm sinh học Bt hoặc thuốc trừ sâu theo hướng dẫn trên nhãn.'},{n:'Nhiễm nấm',a:'Ngắt bỏ lá bệnh, giảm độ ẩm, tăng thông gió; phun thuốc gốc đồng hoặc Mancozeb theo hướng dẫn trên nhãn.'},{n:'Héo lá',a:'Kiểm tra độ ẩm đất và rễ. Đất đủ ẩm mà cây vẫn héo có thể do bệnh héo xanh: nhổ bỏ cây bệnh, xử lý đất bằng vôi hoặc Trichoderma.'}];
-const TH=[{k:'tHigh',n:'Nhiệt độ cao',u:'°C',mn:22,mx:40,st:.5,h:'Vượt ngưỡng: bật làm mát'},{k:'tLow',n:'Nhiệt độ thấp',u:'°C',mn:5,mx:25,st:.5,h:'Dưới ngưỡng: bật làm ấm'},{k:'sLow',n:'Đất khô',u:'%',mn:30,mx:80,st:1,h:'Dưới ngưỡng: bật tưới'},{k:'sHigh',n:'Đất ướt',u:'%',mn:60,mx:100,st:1,h:'Vượt ngưỡng: làm khô đất'},{k:'hHigh',n:'Độ ẩm không khí cao',u:'%',mn:60,mx:98,st:1,h:'Vượt ngưỡng: ngừng phun sương'},{k:'cHigh',n:'CO₂ cao',u:'ppm',mn:400,mx:3000,st:50,h:'Vượt ngưỡng: gửi cảnh báo'}];
+const TH=[{k:'tHigh',n:'Nhiệt độ cao',u:'°C',mn:22,mx:40,st:.5,h:'Vượt ngưỡng: bật làm mát'},{k:'tLow',n:'Nhiệt độ thấp',u:'°C',mn:5,mx:25,st:.5,h:'Dưới ngưỡng: bật làm ấm'},{k:'sLow',n:'Đất khô',u:'%',mn:30,mx:80,st:1,h:'Dưới ngưỡng: bật tưới'},{k:'sHigh',n:'Đất ướt',u:'%',mn:60,mx:100,st:1,h:'Vượt ngưỡng: làm khô đất'},{k:'hLow',n:'Độ ẩm không khí thấp',u:'%',mn:30,mx:80,st:1,h:'Dưới ngưỡng: gửi cảnh báo'},{k:'hHigh',n:'Độ ẩm không khí cao',u:'%',mn:60,mx:98,st:1,h:'Vượt ngưỡng: ngừng phun sương'}];
 const TYPE={canh_bao:'Vượt ngưỡng',thao_tac_sai:'Thao tác sai',benh_la:'Bệnh lá'};
-const EV=[{t:now()-8*60e3,k:'benh_la',x:'AI phát hiện Nhiễm nấm 87% ở luống 3.',r:false},{t:now()-42*60e3,k:'canh_bao',x:'Nhiệt độ 31.2°C vượt ngưỡng nóng 30°C.',r:false},{t:now()-80*60e3,k:'thao_tac_sai',x:'Bật hệ thống tưới khi đất đã ướt 88% (đã xác nhận).',r:true},{t:now()-3*3600e3,k:'canh_bao',x:'Độ ẩm đất 54% dưới ngưỡng khô 60%.',r:true},{t:now()-5*3600e3,k:'canh_bao',x:'CO₂ 1120 ppm vượt ngưỡng 1000 ppm.',r:true},{t:now()-26*3600e3,k:'benh_la',x:'AI phát hiện Sâu hại 74% ở luống 1.',r:true}];
+const EV=[{t:now()-8*60e3,k:'benh_la',x:'AI phát hiện Nhiễm nấm 87% ở luống 3.',r:false},{t:now()-42*60e3,k:'canh_bao',x:'Nhiệt độ 31.2°C vượt ngưỡng nóng 30°C.',r:false},{t:now()-80*60e3,k:'thao_tac_sai',x:'Bật hệ thống tưới khi đất đã ướt 88% (đã xác nhận).',r:true},{t:now()-3*3600e3,k:'canh_bao',x:'Độ ẩm đất 54% dưới ngưỡng khô 60%.',r:true},{t:now()-5*3600e3,k:'canh_bao',x:'Độ ẩm không khí 57% dưới ngưỡng 60%.',r:true},{t:now()-26*3600e3,k:'benh_la',x:'AI phát hiện Sâu hại 74% ở luống 1.',r:true}];
 const series=(n,base,amp,noise,per)=>Array.from({length:n},(_,i)=>+(base+amp*Math.sin(i/per*2*Math.PI)+(rnd()-.5)*noise).toFixed(1));
 const H={live:{},day:{},week:{}};
-const BASE={temp:[28,4,.8],hum:[74,8,4],soil:[67,6,3],co2:[650,90,60]};
+const BASE={temp:[28,4,.8],hum:[74,8,4],soil:[67,6,3]};
 for(const s of SENS){const[b,a,z]=BASE[s.k];H.live[s.k]=series(60,b,a*.15,z*.5,60).map((v,i,ar)=>i==ar.length-1?S[s.k]:v);H.day[s.k]=series(96,b,a,z,96);H.week[s.k]=series(84,b,a,z,12)}
 let view='tong-quan',range='live',filter='all',toastT;
 const fmt=(v,d)=>v.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -270,17 +288,25 @@ const ago=t=>{const s=Math.round((now()-t)/1e3);return s<60?`${s} giây trước
 const clock=t=>new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
 const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
 const dev=()=>({lamp:S.sys.heat,fan:S.sys.cool||S.sys.dry,pump:S.sys.water,mist:S.sys.cool&&S.hum<S.th.hHigh});
-function conds(){const t=S.th,c=S.cond;return{hot:S.temp>t.tHigh||(c.hot&&S.temp>t.tHigh-.8),cold:S.temp<t.tLow||(c.cold&&S.temp<t.tLow+.8),dry:S.soil<t.sLow||(c.dry&&S.soil<t.sLow+4),wet:S.soil>t.sHigh||(c.wet&&S.soil>t.sHigh-4),humid:S.hum>t.hHigh,co2:S.co2>t.cHigh}}
-function status(k){const t=S.th;if(k=='temp')return S.temp>t.tHigh?['Nóng','bad']:S.temp<t.tLow?['Lạnh','warn']:['Bình thường',''];if(k=='hum')return S.hum>t.hHigh?['Ẩm cao','warn']:['Bình thường',''];if(k=='soil')return S.soil<t.sLow?['Khô','warn']:S.soil>t.sHigh?['Ướt','warn']:['Bình thường',''];return S.co2>t.cHigh?['Cao','bad']:['Bình thường','']}
+function conds(){const t=S.th,c=S.cond;return{hot:S.temp>t.tHigh||(c.hot&&S.temp>t.tHigh-.8),cold:S.temp<t.tLow||(c.cold&&S.temp<t.tLow+.8),dry:S.soil<t.sLow||(c.dry&&S.soil<t.sLow+4),wet:S.soil>t.sHigh||(c.wet&&S.soil>t.sHigh-4),humid:S.hum>t.hHigh,airdry:S.hum<t.hLow}}
+function status(k){const t=S.th;if(k=='temp')return S.temp>t.tHigh?['Nóng','bad']:S.temp<t.tLow?['Lạnh','warn']:['Bình thường',''];if(k=='hum')return S.hum>t.hHigh?['Ẩm cao','warn']:S.hum<t.hLow?['Khô','warn']:['Bình thường',''];if(k=='soil')return S.soil<t.sLow?['Khô','warn']:S.soil>t.sHigh?['Ướt','warn']:['Bình thường',''];return S.co2>t.cHigh?['Cao','bad']:['Bình thường','']}
 function say(m){S.msg=m;S.msgAt=now()}
 function addEv(k,x){EV.unshift({t:now(),k,x,r:false})}
 function auto(){if(S.mode!=1)return;const c=conds(),want={heat:c.cold,cool:c.hot,water:c.dry,dry:c.wet&&!c.dry};for(const s of SYS)if(S.sys[s.k]!=want[s.k]){S.sys[s.k]=want[s.k];say(`Tự động ${want[s.k]?'bật':'tắt'} hệ thống ${s.n.toLowerCase()}.`)}}
-function alerts(){const c=conds(),t=S.th,txt={hot:`Nhiệt độ ${fmt(S.temp,1)}°C vượt ngưỡng nóng ${t.tHigh}°C.`,cold:`Nhiệt độ ${fmt(S.temp,1)}°C dưới ngưỡng lạnh ${t.tLow}°C.`,dry:`Độ ẩm đất ${Math.round(S.soil)}% dưới ngưỡng khô ${t.sLow}%.`,wet:`Độ ẩm đất ${Math.round(S.soil)}% vượt ngưỡng ướt ${t.sHigh}%.`,co2:`CO₂ ${Math.round(S.co2)} ppm vượt ngưỡng ${t.cHigh} ppm.`};for(const k in txt)if(c[k]&&!S.cond[k])addEv('canh_bao',txt[k]);S.cond=c}
-function physics(){const d=dev(),n=()=>(rnd()-.5);S.temp+= (31.6-S.temp)*.03+(d.fan&&S.sys.cool?-.24:0)+(d.lamp?.28:0)+n()*.08;S.hum+=(70-S.hum)*.04+(d.mist?.9:0)-(d.fan?.25:0)+n()*.6;S.soil+=-.18+(d.pump?1.3:0)-(S.sys.dry?.45:0)+n()*.2;S.co2+=(650-S.co2)*.05-(d.fan?8:0)+n()*24;S.hum=Math.min(99,Math.max(30,S.hum));S.soil=Math.min(100,Math.max(10,S.soil))}
+function alerts(){const c=conds(),t=S.th,txt={hot:`Nhiệt độ ${fmt(S.temp,1)}°C vượt ngưỡng nóng ${t.tHigh}°C.`,cold:`Nhiệt độ ${fmt(S.temp,1)}°C dưới ngưỡng lạnh ${t.tLow}°C.`,dry:`Độ ẩm đất ${Math.round(S.soil)}% dưới ngưỡng khô ${t.sLow}%.`,wet:`Độ ẩm đất ${Math.round(S.soil)}% vượt ngưỡng ướt ${t.sHigh}%.`,airdry:`Độ ẩm không khí ${Math.round(S.hum)}% dưới ngưỡng ${t.hLow}%.`};for(const k in txt)if(c[k]&&!S.cond[k])addEv('canh_bao',txt[k]);S.cond=c}
+function physics(){const d=dev(),n=()=>(rnd()-.5);S.temp+= (31.6-S.temp)*.03+(d.fan&&S.sys.cool?-.24:0)+(d.lamp?.28:0)+n()*.08;S.hum+=(70-S.hum)*.04+(d.mist?.9:0)-(d.fan?.25:0)+n()*.6;S.soil+=-.18+(d.pump?1.3:0)-(S.sys.dry?.45:0)+n()*.2;S.hum=Math.min(99,Math.max(30,S.hum));S.soil=Math.min(100,Math.max(10,S.soil))}
 function tick(){if(!S.online)return;physics();alerts();auto();S.seen=now();for(const s of SENS){const a=H.live[s.k];a.push(+S[s.k].toFixed(1));a.shift()}render()}
 function wrong(k,on){const c=conds();if(on)return({heat:c.hot&&'đang nóng hơn ngưỡng',cool:c.cold&&'đang lạnh hơn ngưỡng',water:c.wet&&'đất đã ướt',dry:c.dry&&'đất đang khô'})[k];return({heat:c.cold&&'đang lạnh',cool:c.hot&&'đang nóng',water:c.dry&&'đất đang khô',dry:c.wet&&'đất đang ướt'})[k]}
 function press(k){if(!S.online||S.mode!=0)return;const on=!S.sys[k],s=SYS.find(x=>x.k==k),why=wrong(k,on);if(why&&!(S.pend&&S.pend.k==k&&now()<S.pend.until)){S.pend={k,on,why,until:now()+10e3};render();return}if(why)addEv('thao_tac_sai',`${on?'Bật':'Tắt'} hệ thống ${s.n.toLowerCase()} khi ${why} (đã xác nhận).`);S.pend=null;S.sys[k]=on;say(`Đã ${on?'bật':'tắt'} hệ thống ${s.n.toLowerCase()} từ ứng dụng.`);toast(`Đã ${on?'bật':'tắt'} ${s.n.toLowerCase()}`);render()}
 function setMode(m){if(!S.online||S.mode==m)return;S.mode=m;S.pend=null;say(`Chuyển sang chế độ ${m?'Tự động':'Thủ công'}.`);toast(`Chế độ ${m?'Tự động':'Thủ công'}`);auto();render()}
+const G={temp:{mn:10,mx:40,lo:'tLow',hi:'tHigh',cL:'#4a90d9',cH:'#e0453a'},hum:{mn:30,mx:100,lo:'hLow',hi:'hHigh',cL:'#f0a030',cH:'#4a90d9'},soil:{mn:10,mx:100,lo:'sLow',hi:'sHigh',cL:'#f0a030',cH:'#e0453a'}};
+const PLANT='<svg viewBox="0 0 34 42" aria-hidden="true"><path d="M17 30V8" stroke="#3f7d2c" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M17 22c-5-1-9-4-10-9 5 0 9 3 10 9zM17 17c4-1 8-4 9-9-5 0-8 3-9 9zM17 12c-3-1-5-4-5-8 3 1 5 4 5 8z" fill="#5fa645"/><circle cx="22.5" cy="20" r="3" fill="#e2452e"/><circle cx="11.5" cy="25" r="2.6" fill="#e2452e"/><path d="M6 29h22l-3 12H9z" fill="#8a5a2b"/><rect x="5" y="28" width="24" height="3.5" rx="1.5" fill="#6d4421"/></svg>';
+function gauge(s){const g=G[s.k],v=S[s.k],lo=S.th[g.lo],hi=S.th[g.hi],pc=x=>Math.min(100,Math.max(0,(x-g.mn)/(g.mx-g.mn)*100)),a=pc(lo),b=pc(hi),p=pc(v),[l,c]=status(s.k),col=c=='bad'?'#e0453a':c=='warn'?'#f0a030':'#3fa34d',ok='#8fcb8f';
+  const grad=`linear-gradient(90deg,${g.cL} 0%,color-mix(in srgb,${g.cL} 45%,#a9b8a6) ${a}%,${ok} ${a}%,${ok} ${b}%,color-mix(in srgb,${g.cH} 45%,#b8a9a6) ${b}%,${g.cH} 100%)`;
+  return`<div class="card gg"><div class="gg-hd"><span class="gg-n">${s.n} (${s.u})</span><span class="tag ${c}">${l}</span></div>
+  <div class="gg-bar"><div class="gg-track" style="background:${grad}"></div><div class="gg-mk" style="left:${p}%">${PLANT}<i style="background:${col}"></i></div></div>
+  <div class="gg-ax"><span style="left:0">${g.mn}${s.u}</span><span class="gth" style="left:${a}%">${lo}${s.u}</span><span class="gth" style="left:${b}%">${hi}${s.u}</span><span style="left:100%">${g.mx}${s.u}</span></div>
+  <div class="gg-cur"><span style="left:${Math.min(85,Math.max(15,p))}%">Hiện tại: ${fmt(v,s.d)}${s.u}</span></div></div>`}
 function spark(a,c){const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1;return`<svg class="spark" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true"><path d="${a.map((v,i)=>(i?'L':'M')+(i/(a.length-1)*100).toFixed(1)+' '+(30-(v-mn)/r*26).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
 function legend(id){const d=dev();$(id).innerHTML=DEV.map(x=>`<span class="chip${d[x.k]?' on':''}"><i></i>${x.n}: ${d[x.k]?'đang chạy':'tắt'}</span>`).join('')}
 function render(){
@@ -289,7 +315,7 @@ function render(){
   $('banner').innerHTML=off?'<div class="banner red">ESP32 đang mất kết nối. Điều khiển tạm khoá cho đến khi thiết bị trực tuyến lại.</div>':'';
   const d=dev(),gh=$('gh');for(const k of['lamp','fan','pump','mist'])gh.classList.toggle(k,d[k]&&!off);gh.querySelector(".glow").style.opacity=(d.lamp&&!off)?1:0;
   $('soil').setAttribute('fill',`hsl(26 ${30+S.soil*.2}% ${44-S.soil*.22}%)`);legend('devs');legend('devs2');
-  $('sens').innerHTML=SENS.map(s=>{const[l,c]=status(s.k);return`<div class="card s"><h3>${s.n}</h3><div class="v">${fmt(S[s.k],s.d)}<small>${s.u}</small></div><span class="tag ${c}">${l}</span>${spark(H.live[s.k],s.c)}</div>`}).join('');
+  $('sens').innerHTML=SENS.map(gauge).join('');
   const a=S.ai,stale=now()-a.at>30*60e3,cl=stale?-1:a.cls,ai=$('ai');ai.className='card ai'+(cl>0?' sick':'');
   ai.innerHTML=`<div class="ic" style="color:${cl>0?'var(--tom)':'var(--leaf)'}">${ico('benh_la',32)}</div><div><span class="mut">AI kiểm tra lá cà chua</span><h2>${cl<0?'Chưa có ảnh mới':AI[cl].n+' · '+Math.round(a.conf*100)+'%'}</h2><p style="margin:4px 0">${cl<0?'Camera chưa gửi ảnh trong 30 phút qua.':AI[cl].a}</p><span class="mut">Ảnh chụp ${ago(a.at)}</span></div>`;
   $('msg').textContent=S.msg;$('msgt').textContent=ago(S.msgAt);
@@ -307,12 +333,12 @@ function render(){
 }
 const figs=[];
 $('charts').innerHTML=SENS.map(s=>`<div class="card"><h2>${s.n}<span id="cv-${s.k}"></span></h2><div class="fig"><svg id="ch-${s.k}" role="img" aria-label="Biểu đồ ${s.n}"></svg></div></div>`).join('');
-const TL={temp:['tHigh','tLow'],hum:['hHigh'],soil:['sLow','sHigh'],co2:['cHigh']};
+const TL={temp:['tHigh','tLow'],hum:['hLow','hHigh'],soil:['sLow','sHigh']};
 for(const s of SENS){const el=$('ch-'+s.k);const draw=()=>{const W=el.clientWidth,Hh=el.clientHeight;if(!W)return;const a=H[range][s.k],th=TL[s.k].map(k=>S.th[k]);let mn=Math.min(...a,...th),mx=Math.max(...a,...th);const pad=(mx-mn)*.12||1;mn-=pad;mx+=pad;const L=44,R=10,T=10,B=26,x=i=>L+i/(a.length-1)*(W-L-R),y=v=>T+(mx-v)/(mx-mn)*(Hh-T-B);const stp=[1,2,5,10,20,50,100,200,500].find(q=>(mx-mn)/q<=5)||1000;let g='';for(let v=Math.ceil(mn/stp)*stp;v<=mx;v+=stp)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;const lb=range=='live'?['5 phút trước','bây giờ']:range=='day'?['24 giờ trước','bây giờ']:['7 ngày trước','hôm nay'];g+=`<text x="${L}" y="${Hh-6}">${lb[0]}</text><text x="${W-R}" y="${Hh-6}" text-anchor="end">${lb[1]}</text>`;g+=th.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--tom)" stroke-dasharray="5 5" stroke-width="1.5"/>`).join('');const pts=a.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1));g+=`<path d="M${pts.join('L')}L${x(a.length-1)},${Hh-B}L${L},${Hh-B}Z" fill="${s.c}" opacity=".1"/><path d="M${pts.join('L')}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(a.length-1)}" cy="${y(a[a.length-1])}" r="4.5" fill="${s.c}"/>`;el.innerHTML=g;$('cv-'+s.k).textContent=`Ngưỡng: ${th.join(' / ')} ${s.u} · Thấp nhất ${fmt(Math.min(...a),s.d)} · Cao nhất ${fmt(Math.max(...a),s.d)}`};figs.push({draw});const ro=new ResizeObserver(draw);ro.observe(el)}
 $('ths').innerHTML=TH.map(t=>`<div class="th"><label for="r-${t.k}">${t.n}</label><div class="num"><input id="n-${t.k}" type="number" min="${t.mn}" max="${t.mx}" step="${t.st}" aria-label="${t.n}"><span>${t.u}</span></div><input id="r-${t.k}" type="range" min="${t.mn}" max="${t.mx}" step="${t.st}"><span class="mut">${t.h} · Mặc định ${DEF[t.k]} ${t.u} · Khoảng ${t.mn}–${t.mx}</span></div>`).join('');
 const fill=v=>{for(const t of TH){$('n-'+t.k).value=v[t.k];$('r-'+t.k).value=v[t.k]}};fill(S.th);
 for(const t of TH){$('r-'+t.k).addEventListener('input',e=>$('n-'+t.k).value=e.target.value);$('n-'+t.k).addEventListener('input',e=>$('r-'+t.k).value=e.target.value)}
-$('thf').addEventListener('submit',e=>{e.preventDefault();const v={};for(const t of TH){const x=+$('n-'+t.k).value;if(isNaN(x)||x<t.mn||x>t.mx){$('therr').textContent=`${t.n} phải trong khoảng ${t.mn}–${t.mx} ${t.u}.`;return}v[t.k]=x}if(v.tLow>=v.tHigh){$('therr').textContent='Nhiệt độ thấp phải nhỏ hơn nhiệt độ cao.';return}if(v.sLow>=v.sHigh){$('therr').textContent='Ngưỡng đất khô phải nhỏ hơn ngưỡng đất ướt.';return}$('therr').textContent='';S.th=v;S.cond={};say('Đã cập nhật ngưỡng từ ứng dụng.');auto();toast('Đã lưu ngưỡng');render()});
+$('thf').addEventListener('submit',e=>{e.preventDefault();const v={};for(const t of TH){const x=+$('n-'+t.k).value;if(isNaN(x)||x<t.mn||x>t.mx){$('therr').textContent=`${t.n} phải trong khoảng ${t.mn}–${t.mx} ${t.u}.`;return}v[t.k]=x}if(v.tLow>=v.tHigh){$('therr').textContent='Nhiệt độ thấp phải nhỏ hơn nhiệt độ cao.';return}if(v.sLow>=v.sHigh){$('therr').textContent='Ngưỡng đất khô phải nhỏ hơn ngưỡng đất ướt.';return}if(v.hLow>=v.hHigh){$('therr').textContent='Độ ẩm KK thấp phải nhỏ hơn độ ẩm KK cao.';return}$('therr').textContent='';S.th=v;S.cond={};say('Đã cập nhật ngưỡng từ ứng dụng.');auto();toast('Đã lưu ngưỡng');render()});
 $('thdef').addEventListener('click',()=>{fill(DEF);$('therr').textContent='';toast('Đã điền giá trị mặc định, nhấn Lưu để áp dụng')});
 $('ctl').addEventListener('click',e=>{const b=e.target.closest('.sys');if(b)press(b.dataset.k)});
 for(const m of[0,1])$('m'+m).addEventListener('click',()=>setMode(m));
